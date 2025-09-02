@@ -1,0 +1,16 @@
+browser-use[cli]
+playwright
+flask
+
+# MCP server and HTTP runtime
+mcp
+fastapi
+uvicorn[standard]
+fastapi-cors
+
+# Google Cloud integrations
+google-cloud-logging
+
+# Observability (placeholder for later wiring)
+opentelemetry-sdk
+opentelemetry-exporter-otlp

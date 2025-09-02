@@ -1,0 +1,19 @@
+name: browser_automation_agent
+agent_class: LlmAgent
+model: gemini-1.5-pro
+instruction: |
+  You are a browser automation agent. Use the MCP tool to
+  navigate, click elements, fill forms, and take screenshots.
+  Keep actions deterministic and safe.
+
+tools:
+  - name: google.adk.tools.mcp_tool.mcp_toolset.McpToolset
+    args:
+      streamable_http_connection_params:
+        url: https://browser-use-mcp-265019494686.us-central1.run.app/mcp
+      tool_filter:
+        - navigate
+        - click
+        - screenshot
+        - form_fill
+

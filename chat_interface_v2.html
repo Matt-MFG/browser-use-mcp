@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Browser Automation Chat</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+        }
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .main-content {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+        .chat-container {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        .tools-panel {
+            width: 300px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .message {
+            padding: 12px 16px;
+            border-radius: 10px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background: #007aff;
+            color: white;
+            align-self: flex-end;
+        }
+        .assistant-message {
+            background: #e9e9eb;
+            color: black;
+            align-self: flex-start;
+        }
+        .tool-result {
+            background: #f0f8ff;
+            border: 1px solid #4a90e2;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+            font-size: 14px;
+            font-family: monospace;
+            overflow-x: auto;
+        }
+        .input-container {
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+        .input-field {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 16px;
+        }
+        .send-button {
+            background: #007aff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .send-button:hover {
+            background: #0051d5;
+        }
+        .send-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .tool-button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+        }
+        .tool-button:hover {
+            background: #f0f0f0;
+            border-color: #007aff;
+        }
+        .tool-name {
+            font-weight: bold;
+            color: #333;
+        }
+        .tool-desc {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+        .screenshot-preview {
+            max-width: 300px;
+            max-height: 200px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .example {
+            margin: 5px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .example:hover {
+            background: #e0e0e0;
+        }
+        .debug {
+            font-size: 11px;
+            color: #666;
+            font-family: monospace;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 MCP Browser Automation Chat</h1>
+            <p>Chat interface for testing browser automation tools via MCP server</p>
+            <span id="status" class="status disconnected">Connecting...</span>
+        </div>
+        
+        <div class="main-content">
+            <div class="chat-container">
+                <div class="messages" id="messages">
+                    <div class="message assistant-message">
+                        👋 Hello! I'm connected to your MCP browser automation server. 
+                        I can help you navigate websites, take screenshots, click elements, fill forms, and read content.
+                        Try asking me to visit a website or take a screenshot!
+                    </div>
+                </div>
+                <div class="input-container">
+                    <input 
+                        type="text" 
+                        id="input" 
+                        class="input-field" 
+                        placeholder="Ask me to browse a website..."
+                        autofocus
+                    />
+                    <button id="sendBtn" class="send-button">Send</button>
+                </div>
+            </div>
+            
+            <div class="tools-panel">
+                <h3>Available Tools</h3>
+                <button class="tool-button" onclick="useTool('navigate')">
+                    <div class="tool-name">🧭 Navigate</div>
+                    <div class="tool-desc">Go to a URL</div>
+                </button>
+                <button class="tool-button" onclick="useTool('screenshot')">
+                    <div class="tool-name">📸 Screenshot</div>
+                    <div class="tool-desc">Capture webpage</div>
+                </button>
+                <button class="tool-button" onclick="useTool('click')">
+                    <div class="tool-name">👆 Click</div>
+                    <div class="tool-desc">Click an element</div>
+                </button>
+                <button class="tool-button" onclick="useTool('fill')">
+                    <div class="tool-name">✏️ Fill</div>
+                    <div class="tool-desc">Fill form fields</div>
+                </button>
+                <button class="tool-button" onclick="useTool('read')">
+                    <div class="tool-name">👁️ Read</div>
+                    <div class="tool-desc">Extract text</div>
+                </button>
+                
+                <div class="examples">
+                    <h4>Example Commands:</h4>
+                    <div class="example" onclick="setInput('Take a screenshot of google')">
+                        📸 Take a screenshot of google
+                    </div>
+                    <div class="example" onclick="setInput('Navigate to github.com')">
+                        🧭 Navigate to github.com
+                    </div>
+                    <div class="example" onclick="setInput('Read the main headline from bbc.com')">
+                        👁️ Read BBC News headline
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SERVER_URL = 'http://localhost:8082';
+        const messagesDiv = document.getElementById('messages');
+        const inputField = document.getElementById('input');
+        const sendBtn = document.getElementById('sendBtn');
+        const statusSpan = document.getElementById('status');
+
+        // Check server connection
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${SERVER_URL}/health`);
+                if (response.ok) {
+                    statusSpan.textContent = 'Connected to MCP Server';
+                    statusSpan.className = 'status connected';
+                } else {
+                    throw new Error('Server not responding');
+                }
+            } catch (error) {
+                statusSpan.textContent = 'Disconnected';
+                statusSpan.className = 'status disconnected';
+            }
+        }
+
+        // Add message to chat
+        function addMessage(content, isUser = false, isHtml = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'assistant-message'}`;
+            if (isHtml) {
+                messageDiv.innerHTML = content;
+            } else {
+                messageDiv.textContent = content;
+            }
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            return messageDiv;
+        }
+
+        // Extract URL from text
+        function extractUrl(input) {
+            console.log('Extracting URL from:', input);
+            
+            // Remove common prefixes - be more specific to avoid partial matches
+            let cleanInput = input
+                .replace(/^(?:take a screenshot of|screenshot of|screenshot|navigate to|go to|visit)\s+/gi, '')
+                .replace(/^(?:read the headline from|read headline from|read from|read)\s+/gi, '')
+                .replace(/^(?:extract text from|extract from|get text from)\s+/gi, '')
+                .replace(/^(?:from|on|of)\s+/gi, '')
+                .trim();
+            
+            // Remove any quotes that might be in the input
+            cleanInput = cleanInput.replace(/["']/g, '');
+            
+            console.log('Cleaned input:', cleanInput);
+            
+            // Check if it's already a full URL
+            if (cleanInput.match(/^https?:\/\//)) {
+                return cleanInput;
+            }
+            
+            // Check if it has a domain extension
+            if (cleanInput.match(/\.(com|org|net|io|dev|edu|gov|co\.uk|ai|app)/i)) {
+                return `https://${cleanInput}`;
+            }
+            
+            // Check for common sites without extension
+            const commonSites = {
+                'google': 'https://google.com',
+                'facebook': 'https://facebook.com',
+                'twitter': 'https://twitter.com',
+                'x': 'https://x.com',
+                'github': 'https://github.com',
+                'youtube': 'https://youtube.com',
+                'amazon': 'https://amazon.com',
+                'reddit': 'https://reddit.com',
+                'wikipedia': 'https://wikipedia.org',
+                'stackoverflow': 'https://stackoverflow.com',
+                'linkedin': 'https://linkedin.com',
+                'instagram': 'https://instagram.com'
+            };
+            
+            const siteName = cleanInput.toLowerCase();
+            if (commonSites[siteName]) {
+                return commonSites[siteName];
+            }
+            
+            // Default: assume it's a .com site
+            return `https://${cleanInput}.com`;
+        }
+
+        // Process user input
+        async function processInput() {
+            const input = inputField.value.trim();
+            if (!input) return;
+
+            // Add user message
+            addMessage(input, true);
+            inputField.value = '';
+            sendBtn.disabled = true;
+
+            try {
+                // Detect intent and call appropriate tool
+                const response = await handleUserInput(input);
+                addMessage(response, false, true);
+            } catch (error) {
+                addMessage(`Error: ${error.message}`, false);
+            } finally {
+                sendBtn.disabled = false;
+                inputField.focus();
+            }
+        }
+
+        // Handle user input and call appropriate MCP tool
+        async function handleUserInput(input) {
+            const lowerInput = input.toLowerCase();
+            
+            // Check for complex multi-step commands
+            if ((lowerInput.includes('search') || lowerInput.includes('summarize')) && 
+                (lowerInput.includes('go to') || lowerInput.includes('navigate'))) {
+                return `⚠️ This appears to be a multi-step command that requires:<br>
+                        1. Navigate to a site<br>
+                        2. Perform a search<br>
+                        3. Click results<br>
+                        4. Summarize content<br><br>
+                        The current interface only supports single actions. Try breaking it down:<br>
+                        • First: "Navigate to google.com"<br>
+                        • Then use the actual MCP server with a full client for complex automation.<br><br>
+                        For now, I can help with single actions like screenshots or navigation.`;
+            }
+            
+            // Screenshot detection
+            if (lowerInput.includes('screenshot') || lowerInput.includes('capture')) {
+                const url = extractUrl(input);
+                console.log('Screenshot URL:', url);
+                return await callTool('screenshot', { url, full_page: false });
+            }
+            
+            // Navigate detection - be more specific to avoid catching complex commands
+            if ((lowerInput.startsWith('navigate') || lowerInput.startsWith('go to') || lowerInput.startsWith('visit')) ||
+                (lowerInput.includes('navigate to') || lowerInput.includes('go to') || lowerInput.includes('visit'))) {
+                const url = extractUrl(input);
+                console.log('Navigate URL:', url);
+                return await callTool('navigate', { url });
+            }
+            
+            // Read detection - check for read at the beginning to avoid false matches
+            if (lowerInput.startsWith('read') || lowerInput.startsWith('extract') || lowerInput.startsWith('get text') ||
+                lowerInput.includes('read the') || lowerInput.includes('extract the')) {
+                const url = extractUrl(input);
+                console.log('Read URL:', url);
+                
+                // Try to extract selector
+                let selector = 'h1'; // default to h1
+                if (lowerInput.includes('headline')) selector = 'h1';
+                else if (lowerInput.includes('paragraph')) selector = 'p';
+                else if (lowerInput.includes('title')) selector = 'title';
+                else if (lowerInput.includes('article')) selector = 'article';
+                else if (lowerInput.includes('main')) selector = 'main';
+                
+                return await callTool('read', { url, selector });
+            }
+            
+            // Default response
+            return "I can help you browse websites! Try commands like:<br>" +
+                   "• 'Take a screenshot of google'<br>" +
+                   "• 'Navigate to github.com'<br>" +
+                   "• 'Read the headline from bbc.com'";
+        }
+
+        // Call MCP tool
+        async function callTool(toolName, params) {
+            try {
+                console.log(`Calling ${toolName} with params:`, params);
+                
+                const response = await fetch(`${SERVER_URL}/mcp/tools/${toolName}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Tool error: ${response.statusText} - ${errorText}`);
+                }
+
+                const result = await response.json();
+                console.log(`${toolName} result:`, result);
+                
+                // Format response based on tool
+                if (toolName === 'screenshot' && result.result?.image_base64) {
+                    return `Screenshot captured! 📸<br>` +
+                           `<img src="data:image/png;base64,${result.result.image_base64}" ` +
+                           `class="screenshot-preview" onclick="window.open(this.src)">` +
+                           `<div class="debug">URL: ${params.url}</div>`;
+                } else if (toolName === 'navigate' && result.result) {
+                    return `✅ Navigated to: ${result.result.url}<br>` +
+                           `Page title: "${result.result.title}"`;
+                } else if (toolName === 'read' && result.result) {
+                    return `📖 Text content:<br>` +
+                           `<div class="tool-result">${result.result.text || 'No text found'}</div>`;
+                } else {
+                    return `Tool ${toolName} completed:<br>` +
+                           `<div class="tool-result">${JSON.stringify(result, null, 2)}</div>`;
+                }
+            } catch (error) {
+                console.error(`Error calling ${toolName}:`, error);
+                throw error;
+            }
+        }
+
+        // Quick tool buttons
+        async function useTool(toolName) {
+            let params = {};
+            
+            switch(toolName) {
+                case 'navigate':
+                    const navUrl = prompt('Enter URL to navigate to:', 'https://google.com');
+                    if (!navUrl) return;
+                    params = { url: navUrl.startsWith('http') ? navUrl : extractUrl(navUrl) };
+                    break;
+                    
+                case 'screenshot':
+                    const screenUrl = prompt('Enter URL to screenshot:', 'google');
+                    if (!screenUrl) return;
+                    params = { url: screenUrl.startsWith('http') ? screenUrl : extractUrl(screenUrl), full_page: false };
+                    break;
+                    
+                case 'click':
+                    const selector = prompt('Enter CSS selector to click:', 'button');
+                    if (!selector) return;
+                    params = { selector };
+                    break;
+                    
+                case 'fill':
+                    const fillSelector = prompt('Enter CSS selector:', 'input[type="text"]');
+                    const value = prompt('Enter value to fill:', 'test value');
+                    if (!fillSelector || !value) return;
+                    params = { selector: fillSelector, value };
+                    break;
+                    
+                case 'read':
+                    const readUrl = prompt('Enter URL to read from:', 'https://example.com');
+                    const readSelector = prompt('Enter CSS selector (default: h1):', 'h1');
+                    if (!readUrl) return;
+                    params = { url: readUrl.startsWith('http') ? readUrl : extractUrl(readUrl), selector: readSelector || 'h1' };
+                    break;
+            }
+            
+            addMessage(`Using tool: ${toolName}`, true);
+            sendBtn.disabled = true;
+            
+            try {
+                const response = await callTool(toolName, params);
+                addMessage(response, false, true);
+            } catch (error) {
+                addMessage(`Error: ${error.message}`, false);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        // Set input field value
+        function setInput(text) {
+            inputField.value = text;
+            inputField.focus();
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', processInput);
+        inputField.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                processInput();
+            }
+        });
+
+        // Initial connection check
+        checkConnection();
+        setInterval(checkConnection, 5000);
+    </script>
+</body>
+</html>

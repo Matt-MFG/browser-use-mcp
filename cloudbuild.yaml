@@ -1,0 +1,27 @@
+# cloudbuild.yaml
+steps:
+  # Build and test container
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/browser-use-mcp:$BUILD_ID', '-f', 'Dockerfile', '.']
+    
+  # Run vulnerability scanning
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args: ['artifacts', 'docker', 'images', 'scan', 'gcr.io/$PROJECT_ID/browser-use-mcp:$BUILD_ID']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/browser-use-mcp:$BUILD_ID']
+  # Deploy to Cloud Run with security policies
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args: 
+      - 'run'
+      - 'deploy'
+      - 'browser-use-mcp'
+      - '--image=gcr.io/$PROJECT_ID/browser-use-mcp:$BUILD_ID'
+      - '--platform=managed'
+      - '--region=us-central1'
+      - '--memory=4Gi'
+      - '--cpu=2'
+      - '--timeout=600'
+      - '--max-instances=10'
+      - '--execution-environment=gen2'
+      - '--vpc-connector=mcp-connector'
+      - '--ingress=internal'
